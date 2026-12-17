@@ -1,0 +1,6 @@
+{
+  "name": "MeteoŽemėlapis",
+  "description": "Lietuvos hidrometeorologijos tarnybos (Meteo.lt) vietovių ir stočių duomenų žemėlapis su Firebase autentifikacija bei daugiasluoksniu filtravimu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

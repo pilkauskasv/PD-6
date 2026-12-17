@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "SavedPlace": {
+      "title": "SavedPlace",
+      "description": "A Lithuanian weather station or forecast location bookmarked by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who saved this location.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeCode": {
+          "type": "string",
+          "description": "Unique Meteo.lt place or station code.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the place or meteorological station.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "kind": {
+          "type": "string",
+          "description": "Distinguishes forecast places from meteorological stations.",
+          "enum": ["place", "station"]
+        },
+        "administrativeDivision": {
+          "type": "string",
+          "description": "Municipality or administrative division name.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "countryCode": {
+          "type": "string",
+          "description": "ISO country code returned by Meteo.lt.",
+          "minLength": 2,
+          "maxLength": 8,
+          "pattern": "^[A-Z]{2,8}$"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Geographic latitude in decimal degrees."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Geographic longitude in decimal degrees."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the location was bookmarked."
+        }
+      },
+      "required": [
+        "ownerId",
+        "placeCode",
+        "name",
+        "kind",
+        "administrativeDivision",
+        "countryCode",
+        "latitude",
+        "longitude",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/savedPlaces/{placeCode}": {
+      "schema": {
+        "$ref": "#/entities/SavedPlace"
+      },
+      "description": "User-scoped bookmarked weather places and AMS stations."
+    }
+  }
+}

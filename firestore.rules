@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlaceCode(code) {
+      return code is string && code.size() >= 1 && code.size() <= 100 && code.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidSavedPlace(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'placeCode',
+        'name',
+        'kind',
+        'administrativeDivision',
+        'countryCode',
+        'latitude',
+        'longitude',
+        'createdAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'placeCode',
+        'name',
+        'kind',
+        'administrativeDivision',
+        'countryCode',
+        'latitude',
+        'longitude',
+        'createdAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId.size() >= 1 &&
+      data.ownerId.size() <= 128 &&
+      data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.ownerId == request.auth.uid &&
+      isValidPlaceCode(data.placeCode) &&
+      data.name is string &&
+      data.name.size() >= 1 &&
+      data.name.size() <= 160 &&
+      data.kind is string &&
+      data.kind in ['place', 'station'] &&
+      data.administrativeDivision is string &&
+      data.administrativeDivision.size() <= 160 &&
+      data.countryCode is string &&
+      data.countryCode.size() >= 2 &&
+      data.countryCode.size() <= 8 &&
+      data.countryCode.matches('^[A-Z]{2,8}$') &&
+      data.latitude is number &&
+      data.latitude >= -90 &&
+      data.latitude <= 90 &&
+      data.longitude is number &&
+      data.longitude >= -180 &&
+      data.longitude <= 180 &&
+      data.createdAt is timestamp;
+    }
+
+    match /users/{userId}/savedPlaces/{placeCode} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidPlaceCode(placeCode);
+      allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidPlaceCode(placeCode) &&
+        isValidSavedPlace(incoming()) &&
+        incoming().placeCode == placeCode &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidPlaceCode(placeCode) &&
+        isValidSavedPlace(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().placeCode == existing().placeCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'administrativeDivision']);
+      allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidPlaceCode(placeCode);
+    }
+  }
+}
